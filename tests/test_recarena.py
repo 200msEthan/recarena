@@ -1715,3 +1715,15 @@ def test_stress_json_holds_settings_and_every_run(tmp_path):
         assert r["budget_decisions_correct"] == budget_decisions_correct(r["cost_estimate"], t["cost"])
     assert report == run([40], catalogs=1, repeats=2, truth_runs=1000, seed=7, workers=1, estimators=names)
 
+
+def test_json_writes_nan_and_infinity_as_null(tmp_path):
+    import json
+
+    from recarena.benchmark import write_json
+
+    path = tmp_path / "results.json"
+    write_json(str(path), {"runs": [{"reward_estimate": float("nan"), "cost_estimate": np.float64("inf"), "n": 3}], "x": (1.5, float("-inf"))})
+    text = path.read_text(encoding="utf-8")
+    assert "NaN" not in text and "Infinity" not in text
+    data = json.loads(text)
+    assert data == {"runs": [{"reward_estimate": None, "cost_estimate": None, "n": 3}], "x": [1.5, None]}

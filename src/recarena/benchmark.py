@@ -43,10 +43,24 @@ def score_one_dataset(job):
     }
 
 
+def _nan_to_none(value):
+    """Swap NaN and infinite floats for None, so the file stays strict JSON (they are written as null)."""
+    if isinstance(value, float):
+        return value if np.isfinite(value) else None
+    if isinstance(value, dict):
+        return {k: _nan_to_none(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_nan_to_none(v) for v in value]
+    return value
+
+
 def write_json(path: str, data: dict) -> None:
-    """Save an experiment's settings and per-run results so they can be analyzed or plotted."""
+    """Save an experiment's settings and per-run results so they can be analyzed or plotted.
+
+    A NaN or infinite value (for example from an estimator that cannot give an estimate) is written as null.
+    """
     with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2)
+        json.dump(_nan_to_none(data), f, indent=2, allow_nan=False)
         f.write("\n")
 
 
